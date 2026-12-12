@@ -5213,7 +5213,7 @@ MonoBehaviour:
     doubleWeight: 0
     minObstaclesBeforeDouble: 0
     maxSameTypeCount: 3
-    spawnBoosters: 1
+    spawnBoosters: 0
     minBoosterSpawnInterval: 3
     maxBoosterSpawnInterval: 6
   - startTime: 40
@@ -5232,7 +5232,7 @@ MonoBehaviour:
     doubleWeight: 0.5
     minObstaclesBeforeDouble: 7
     maxSameTypeCount: 3
-    spawnBoosters: 1
+    spawnBoosters: 0
     minBoosterSpawnInterval: 3
     maxBoosterSpawnInterval: 6
   - startTime: 80
@@ -5252,8 +5252,8 @@ MonoBehaviour:
     minObstaclesBeforeDouble: 5
     maxSameTypeCount: 2
     spawnBoosters: 1
-    minBoosterSpawnInterval: 3
-    maxBoosterSpawnInterval: 6
+    minBoosterSpawnInterval: 20
+    maxBoosterSpawnInterval: 40
   - startTime: 120
     scoreMultiplier: 2.5
     coinSpawnChance: 80
@@ -5271,8 +5271,8 @@ MonoBehaviour:
     minObstaclesBeforeDouble: 5
     maxSameTypeCount: 2
     spawnBoosters: 1
-    minBoosterSpawnInterval: 3
-    maxBoosterSpawnInterval: 6
+    minBoosterSpawnInterval: 15
+    maxBoosterSpawnInterval: 30
   - startTime: 160
     scoreMultiplier: 3
     coinSpawnChance: 100
@@ -5290,8 +5290,8 @@ MonoBehaviour:
     minObstaclesBeforeDouble: 4
     maxSameTypeCount: 1
     spawnBoosters: 1
-    minBoosterSpawnInterval: 3
-    maxBoosterSpawnInterval: 6
+    minBoosterSpawnInterval: 10
+    maxBoosterSpawnInterval: 20
   boosterSpawnWeights:
   - type: 0
     weight: 2
@@ -5303,9 +5303,9 @@ MonoBehaviour:
     weight: 3
   - type: 4
     weight: 1
-  safeZoneStartTime: 0
-  safeZoneIntervalMin: 10
-  safeZoneIntervalMax: 30
+  safeZoneStartTime: 190
+  safeZoneIntervalMin: 30
+  safeZoneIntervalMax: 50
   baseSpeedGrowthRate: 0.005
   rollDashSpeedMultiplier: 5
   timerSlowdownFactor: 1.5
@@ -5875,6 +5875,11 @@ PrefabInstance:
       propertyPath: progressionManager
       value: 
       objectReference: {fileID: 1969972222}
+    - target: {fileID: 7411984571354882033, guid: cc79c48d5c35c224d8ff352723575bec,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8291508296826058251, guid: cc79c48d5c35c224d8ff352723575bec,
         type: 3}
       propertyPath: m_Name
