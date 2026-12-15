@@ -2,39 +2,32 @@ using UnityEngine;
 
 public class PlayerCollector : MonoBehaviour
 {
-    private BoosterManager boosterManager;
-    private float pendingCoins;
+    private RunWallet wallet;
 
     void Awake()
     {
-        boosterManager = FindObjectOfType<BoosterManager>();
+        wallet = FindObjectOfType<RunWallet>();
     }
 
     public void CollectCoin(int amount, CoinType type)
     {
         float value = amount * BoosterEffects.CoinMultiplier;
 
-        bool halve = BoosterEffects.BoosterActive(BoosterType.HalfCoins) || pendingCoins > 0f;
+        bool halve = BoosterEffects.BoosterActive(BoosterType.HalfCoins);
 
-        pendingCoins += halve ? value * 0.5f : value;
-
-        int total = Mathf.FloorToInt(pendingCoins);
+        int total = Mathf.FloorToInt(halve ? value * 0.5f : value);
         if (total <= 0) return;
 
-        pendingCoins -= total;
+        if (wallet == null) wallet = FindObjectOfType<RunWallet>();
+        if (wallet == null) return;
 
-        if (type == CoinType.Rare)
-        {
-            PlayerPrefs.SetInt("RareCoins", PlayerPrefs.GetInt("RareCoins", 0) + total);
-        }
-        else
-        {
-            PlayerPrefs.SetInt("Coins", PlayerPrefs.GetInt("Coins", 0) + total);
-        }
+        if (type == CoinType.Rare) wallet.AddRareCoins(total);
+        else wallet.AddCoins(total);
     }
 
     public void CollectBooster(BoosterType type)
     {
+        BoosterManager boosterManager = FindObjectOfType<BoosterManager>();
         if (boosterManager == null) return;
 
         boosterManager.ActivateBooster(type);

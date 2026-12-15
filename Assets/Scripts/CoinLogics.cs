@@ -1,25 +1,21 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using DG.Tweening;
 
 public class CoinLogics : MonoBehaviour
 {
-    public float animSpeed;
-    void Start()
-    {
-        // Вращение вокруг оси Y на 360 градусов с бесконечным повторением
-        transform.DORotate(new Vector3(0, 360, 0), animSpeed, RotateMode.FastBeyond360)
-                 .SetEase(Ease.Linear) // Линейная анимация для равномерного вращения
-                 .SetLoops(-1, LoopType.Restart); // -1 для бесконечного повторения
-    }
+    public float animSpeed = 1.5f;
+    public CoinType coinType = CoinType.Normal;
+    public int value = 1;
 
-    private void OnTriggerEnter(Collider other)
+    void OnTriggerEnter(Collider other)
     {
-        if (other.gameObject.tag == "Player")
-        {
-            PlayerPrefs.SetInt("Coins", PlayerPrefs.GetInt("Coins")+1);
-            Destroy(gameObject, 0.1f);
-        }
+        if (!other.CompareTag("Player")) return;
+
+        RunWallet wallet = FindObjectOfType<RunWallet>();
+        if (wallet == null) return;
+
+        if (coinType == CoinType.Rare) wallet.AddRareCoins(value);
+        else wallet.AddCoins(value);
+
+        Destroy(gameObject, 0.1f);
     }
 }

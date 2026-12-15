@@ -29,6 +29,7 @@ public class Vent : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player")) return;
+        if (PlayerPrefs.GetInt("isGameStarted") != 1) return;
         if (hasLaunched && !allowMultipleUse) return;
 
         PlayerInputHandler inputHandler = other.GetComponent<PlayerInputHandler>();
@@ -75,7 +76,7 @@ public class Vent : MonoBehaviour
             rb.velocity = Vector3.zero;
 
             playerAnimator.StopVent();
-            playerAnimator.PlayRun();
+            if (PlayerPrefs.GetInt("isGameStarted") == 1) playerAnimator.PlayRun();
 
             inputHandler.SetInputBlocked(false);
 

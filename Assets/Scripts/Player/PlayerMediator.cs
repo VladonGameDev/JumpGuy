@@ -1,37 +1,67 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class PlayerMediator : MonoBehaviour
 {
     private RunProgressionManager progressionManager;
     private CameraController cameraController;
     private GameMenuUIController menuUIController;
+    private DeathPanelUI deathPanel;
     private DifficultyStatsTracker statsTracker;
+    private RunWallet runWallet;
+    private PlayerDataManager playerData;
 
     private PlayerInputHandler inputHandler;
     private PlayerPhysics playerPhysics;
     private PlayerAnimator playerAnimator;
 
     private float currentSpeedMultiplier = 1f;
+    private bool isDead;
 
     void Awake()
     {
         progressionManager = FindObjectOfType<RunProgressionManager>();
         cameraController = FindObjectOfType<CameraController>();
         menuUIController = FindObjectOfType<GameMenuUIController>();
+        deathPanel = ResolveDeathPanel();
         statsTracker = FindObjectOfType<DifficultyStatsTracker>();
+        runWallet = FindObjectOfType<RunWallet>();
+        playerData = FindObjectOfType<PlayerDataManager>();
 
         inputHandler = GetComponent<PlayerInputHandler>();
         playerPhysics = GetComponent<PlayerPhysics>();
         playerAnimator = GetComponent<PlayerAnimator>();
     }
 
+    DeathPanelUI ResolveDeathPanel()
+    {
+        // Панель смерти стартует выключенной, поэтому FindObjectOfType
+        // её не находит — сначала ищем явно по объекту сцены.
+        GameObject gameUI = GameObject.Find("GameUI");
+        if (gameUI != null)
+        {
+            DeathPanelUI inUi = gameUI.GetComponentInChildren<DeathPanelUI>(true);
+            if (inUi != null) return inUi;
+        }
+
+        DeathPanelUI[] all = Resources.FindObjectsOfTypeAll<DeathPanelUI>();
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i] == null) continue;
+            if (!all[i].gameObject.scene.IsValid()) continue;
+
+            return all[i];
+        }
+
+        return null;
+    }
+
     void Start()
     {
         playerAnimator.ResetAll();
-        PlayerPrefs.SetInt("Coins", 0);
-        PlayerPrefs.SetInt("RareCoins", 0);
         if (statsTracker != null) statsTracker.StartRun();
+
+        if (deathPanel == null) deathPanel = ResolveDeathPanel();
+        if (deathPanel != null) deathPanel.Register(this);
     }
 
     void OnEnable()
@@ -66,6 +96,8 @@ public class PlayerMediator : MonoBehaviour
     {
         CalculateSpeedMultiplier();
 
+        if (isDead) return;
+
         if (PlayerPrefs.GetInt("isGameStarted") == 1 && !playerAnimator.IsVenting)
         {
             if (playerPhysics.IsGrounded && !playerPhysics.IsSliding && !playerPhysics.IsRolling && !playerPhysics.IsJumping)
@@ -81,9 +113,6 @@ public class PlayerMediator : MonoBehaviour
         {
             float speedFactor = 1f + (progressionManager.TotalSpeedIndex - 1f) / 2f;
 
-            // Замедление времени растягивает действия игрока во столько же раз:
-            // ролл, слайд, лонг-ролл, лонг-слайд, прыжок и лонг-прыжок длятся
-            // дольше, поэтому в слоу-мо их длина относительно мира сохраняется.
             currentSpeedMultiplier = speedFactor * progressionManager.WorldSlowdown;
         }
         else
@@ -94,6 +123,8 @@ public class PlayerMediator : MonoBehaviour
 
     void HandleJump()
     {
+        if (isDead) return;
+
         if (statsTracker != null) statsTracker.TrackAction();
         playerAnimator.PlayJump();
         playerPhysics.PerformJump(currentSpeedMultiplier);
@@ -101,6 +132,8 @@ public class PlayerMediator : MonoBehaviour
 
     void HandleSlide()
     {
+        if (isDead) return;
+
         if (statsTracker != null) statsTracker.TrackAction();
         playerAnimator.StopRun();
         playerAnimator.PlaySlide(currentSpeedMultiplier);
@@ -111,6 +144,8 @@ public class PlayerMediator : MonoBehaviour
 
     void HandleRoll()
     {
+        if (isDead) return;
+
         if (statsTracker != null) statsTracker.TrackAction();
         playerAnimator.StopRun();
         playerAnimator.PlayRoll(currentSpeedMultiplier);
@@ -122,11 +157,14 @@ public class PlayerMediator : MonoBehaviour
 
     void HandleHoldJump()
     {
+        if (isDead) return;
         playerPhysics.ExtendCurrentJump();
     }
 
     void HandleHoldSlide()
     {
+        if (isDead) return;
+
         playerAnimator.PlayLongSlide(currentSpeedMultiplier);
         playerPhysics.ExtendCurrentSlide();
 
@@ -135,6 +173,8 @@ public class PlayerMediator : MonoBehaviour
 
     void HandleHoldRoll()
     {
+        if (isDead) return;
+
         playerAnimator.PlayLongRoll(currentSpeedMultiplier);
         playerPhysics.ExtendCurrentRoll();
 
@@ -163,6 +203,8 @@ public class PlayerMediator : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("Ground") || collision.gameObject.CompareTag("Platform"))
         {
+            if (isDead) return;
+
             playerAnimator.PlayLand();
             if (PlayerPrefs.GetInt("isGameStarted") == 1)
             {
@@ -173,28 +215,66 @@ public class PlayerMediator : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.gameObject.tag == "GroundObstacle")
-        {
-            playerAnimator.PlayDeath();
-            if (cameraController != null) cameraController.PlayShake(2f, 0.3f);
-            if (menuUIController != null) menuUIController.OnPlayerDeath();
-            if (progressionManager != null) progressionManager.StopRun();
-            if (statsTracker != null) statsTracker.EndRun();
+        if (other.gameObject.tag != "GroundObstacle") return;
+        if (isDead) return;
 
-            PlayerDeathExplosion explosion = GetComponent<PlayerDeathExplosion>();
-            if (explosion != null) explosion.PlayExplosion();
+        isDead = true;
 
-            StartCoroutine(ReloadRoutine());
-        }
+        playerAnimator.PlayDeath();
+        if (cameraController != null) cameraController.PlayShake(2f, 0.3f);
+        if (progressionManager != null) progressionManager.StopRun();
+        if (inputHandler != null) inputHandler.SetInputBlocked(true);
+        if (statsTracker != null) statsTracker.EndRun();
+        if (menuUIController != null) menuUIController.OnPlayerDeath();
+
+        PlayerDeathExplosion explosion = GetComponent<PlayerDeathExplosion>();
+        if (explosion != null) explosion.PlayExplosion();
+
+        if (deathPanel == null) deathPanel = ResolveDeathPanel();
+        if (deathPanel != null) deathPanel.Show();
     }
 
-    private System.Collections.IEnumerator ReloadRoutine()
+    public bool IsDead { get { return isDead; } }
+
+    public void Revive()
     {
-#if !UNITY_EDITOR
-        yield return new WaitForSeconds(1.5f);
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-#else
-        yield break;
-#endif
+        if (!isDead) return;
+
+        isDead = false;
+
+        if (inputHandler != null) inputHandler.SetInputBlocked(false);
+
+        playerPhysics.ResetPhysics();
+
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++) renderers[i].enabled = true;
+
+        playerAnimator.ResetToIdle();
+        playerAnimator.PlayRun();
+
+        if (progressionManager != null) progressionManager.ResumeRun();
+
+        if (statsTracker != null) statsTracker.StartRun();
+    }
+
+    public void ReturnToMenu()
+    {
+        if (runWallet != null) runWallet.Commit();
+
+        isDead = false;
+
+        if (inputHandler != null) inputHandler.SetInputBlocked(false);
+
+        playerPhysics.ResetPhysics();
+
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++) renderers[i].enabled = true;
+
+        playerAnimator.ResetToIdle();
+        playerAnimator.StopRun();
+
+        if (progressionManager != null) progressionManager.StopRun();
+
+        if (menuUIController != null) menuUIController.OnPlayerDeath();
     }
 }

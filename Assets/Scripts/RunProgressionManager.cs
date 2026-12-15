@@ -107,6 +107,12 @@ public class RunProgressionManager : MonoBehaviour
     public float TotalSpeedIndex => CurrentSpeedIndex * dashMultiplier;
     public float WorldSpeedIndex => TotalSpeedIndex * timerMultiplier;
 
+    void Awake()
+    {
+        IsRunning = false;
+        PlayerPrefs.SetInt("isGameStarted", 0);
+    }
+
     public void StartRun()
     {
         PlayerPrefs.SetInt("isGameStarted", 1);
@@ -115,6 +121,14 @@ public class RunProgressionManager : MonoBehaviour
         CurrentPhaseIndex = 0;
         dashMultiplier = 1f;
         timerMultiplier = 1f;
+        targetTimerMultiplier = 1f;
+        IsRunning = true;
+    }
+
+    public void ResumeRun()
+    {
+        PlayerPrefs.SetInt("isGameStarted", 1);
+        dashMultiplier = 1f;
         IsRunning = true;
     }
 

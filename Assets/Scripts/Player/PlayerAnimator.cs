@@ -113,6 +113,15 @@ public class PlayerAnimator : MonoBehaviour
         animator.SetTrigger(deathTriggerHash);
     }
 
+    public void ResetToIdle()
+    {
+        animator.Rebind();
+        animator.speed = 1f;
+        animator.Update(0f);
+
+        IsVenting = false;
+    }
+
     public void PlayVent()
     {
         IsVenting = true;

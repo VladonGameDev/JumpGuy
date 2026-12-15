@@ -1,21 +1,23 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class MainMenuUiController : MonoBehaviour
 {
-    private bool isGameStarted;
+    public MainPanelAnimator mainPanelAnimator;
 
-    
+    private RunProgressionManager progressionManager;
+
     void Awake()
     {
-        PlayerPrefs.SetInt("isGameStarted", 0);
-        isGameStarted = false;
+        progressionManager = FindObjectOfType<RunProgressionManager>();
+        if (mainPanelAnimator == null) mainPanelAnimator = GetComponent<MainPanelAnimator>();
+        if (mainPanelAnimator == null) mainPanelAnimator = FindObjectOfType<MainPanelAnimator>();
     }
+
     public void StartGame()
     {
-        PlayerPrefs.SetInt("isGameStarted", 1);
-        isGameStarted = true;
+        if (mainPanelAnimator != null) mainPanelAnimator.SlideApart();
+
+        if (progressionManager == null) progressionManager = FindObjectOfType<RunProgressionManager>();
+        if (progressionManager != null && !progressionManager.IsRunning) progressionManager.StartRun();
     }
 }
